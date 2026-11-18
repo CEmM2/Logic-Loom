@@ -117,6 +117,10 @@ class GraphIssueLog:
         },
         repr=False,
     )
+    #: Markdown files skipped as not-a-node (README, hidden files) that the AKMS
+    #: compiler would still read from the real sources. When any exist, the build
+    #: stages the valid files so the compiler never sees them.
+    excluded_markdown_files: int = 0
 
     @property
     def issue_count(self) -> int:
@@ -139,8 +143,26 @@ class GraphIssueLog:
             "total_issue_count": self.total_issue_count,
             "total_markdown_files": self.total_markdown_files,
             "valid_markdown_files": self.valid_markdown_files,
+            "excluded_markdown_files": self.excluded_markdown_files,
             "issues": [issue.to_payload() for issue in self.issues],
         }
+
+
+def _non_node_markdown(rel: Path) -> str | None:
+    """Why a Markdown file under a graph source is not a node, or ``None``.
+
+    Same rule as a vault's own validator (akms-vault-compmech's
+    ``validate_vault.py``) and ``akms vault install``: ``content/`` holds the
+    payloads nodes point at through ``content_ref``; a README and anything
+    hidden (``.github``, ``.obsidian``) are repository furniture.
+    """
+    if any(part.startswith(".") for part in rel.parts):
+        return "hidden"
+    if "content" in rel.parts[:-1]:
+        return "payload"
+    if rel.name.lower() == "readme.md":
+        return "readme"
+    return None
 
 
 GraphProgressCallback = Callable[[GraphBuildProgress], None]
@@ -297,6 +319,7 @@ def read_graph_issue_log(settings: Settings) -> dict[str, Any]:
             "total_issue_count": 0,
             "total_markdown_files": 0,
             "valid_markdown_files": 0,
+            "excluded_markdown_files": 0,
             "issues": [],
         }
 
@@ -313,6 +336,7 @@ def read_graph_issue_log(settings: Settings) -> dict[str, Any]:
             "total_issue_count": 0,
             "total_markdown_files": 0,
             "valid_markdown_files": 0,
+            "excluded_markdown_files": 0,
             "issues": [],
         }
 
@@ -324,6 +348,7 @@ def read_graph_issue_log(settings: Settings) -> dict[str, Any]:
         "total_issue_count": int(data.get("total_issue_count") or 0),
         "total_markdown_files": int(data.get("total_markdown_files") or 0),
         "valid_markdown_files": int(data.get("valid_markdown_files") or 0),
+        "excluded_markdown_files": int(data.get("excluded_markdown_files") or 0),
         "issues": list(data.get("issues") or []),
     }
 
@@ -372,11 +397,19 @@ def scan_graph_sources(
         "established-library": [],
     }
     total_markdown_files = 0
+    excluded_markdown_files = 0
 
     for source_kind, source_root, parser_kwargs in _graph_source_specs(repo_root, global_vault):
         if not source_root.exists():
             continue
         for md_path in sorted(source_root.glob("**/*.md")):
+            reason = _non_node_markdown(md_path.relative_to(source_root))
+            if reason is not None:
+                # The AKMS compiler already skips content/ payloads itself;
+                # anything else it would still read, so it forces staging.
+                if reason != "payload":
+                    excluded_markdown_files += 1
+                continue
             total_markdown_files += 1
             try:
                 metadata = dict(frontmatter.load(str(md_path)).metadata)
@@ -403,6 +436,7 @@ def scan_graph_sources(
         valid_markdown_files=sum(len(paths) for paths in valid_files_by_source.values()),
         issues=issues,
         valid_files_by_source=valid_files_by_source,
+        excluded_markdown_files=excluded_markdown_files,
     )
     _write_graph_issue_log(report)
     return report
@@ -459,7 +493,7 @@ def build_cached_graph(
     # touched). When there are no issues, valid_files_by_source holds every
     # source file, so staging reproduces the real sources exactly.
     established_files = issue_report.valid_files_by_source.get("established-library", [])
-    if issue_report.total_issue_count > 0 or established_files:
+    if issue_report.total_issue_count > 0 or established_files or issue_report.excluded_markdown_files:
         _emit_graph_progress(
             progress_cb,
             stage="preparing-filtered-sources",
