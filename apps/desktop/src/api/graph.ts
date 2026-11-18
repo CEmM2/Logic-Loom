@@ -93,6 +93,7 @@ export type GraphIssueLog = {
   total_issue_count: number;
   total_markdown_files: number;
   valid_markdown_files: number;
+  excluded_markdown_files?: number;
   issues: GraphSourceIssue[];
 };
 

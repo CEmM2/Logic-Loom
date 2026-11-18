@@ -149,7 +149,7 @@ export function GraphIssueLogDialog({
             <span className="font-medium text-foreground">How to fix:</span> a graph
             source file must start with valid AKMS node frontmatter, and the reason under
             each file says what is wrong. Open a file to add or correct it. If a file is not meant
-            to be a node, such as a README or a scratch note, choose{" "}
+            to be a node, such as a scratch note, choose{" "}
             <strong>Ignore in future</strong> so later scans skip it.
           </div>
         )}
@@ -159,6 +159,12 @@ export function GraphIssueLogDialog({
           <Info label="Actionable" value={`${report.issue_count}`} />
           <Info label="Ignored" value={`${report.ignored_issue_count}`} />
           <Info label="Generated" value={report.generated_at ?? "Not yet generated"} mono />
+          {report.excluded_markdown_files ? (
+            <div className="md:col-span-5">
+              Skipped {report.excluded_markdown_files} README or hidden file
+              {report.excluded_markdown_files === 1 ? "" : "s"}; files under <span className="font-mono">content/</span> are node payloads and are never scanned.
+            </div>
+          ) : null}
           <div className="md:col-span-5">
             <span className="font-medium text-foreground">Log file:</span>{" "}
             <span className="font-mono text-[11px]">{report.log_path}</span>
