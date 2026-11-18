@@ -121,7 +121,15 @@ def graph_sources(tmp_path: Path) -> tuple[Path, Path, Path]:
             "akms_schema": "v2",
         },
     )
+    # Not a node: no akms_schema. The scan must report it.
+    (vault / "stray-note.md").write_text("# A loose note\n", encoding="utf-8")
+    # Not nodes either, but vault furniture the scan skips without reporting:
+    # a README, a content/ payload a node points at, and a hidden folder.
     (vault / "README.md").write_text("# Nodes Vault\n", encoding="utf-8")
+    (vault / "content" / "reference").mkdir(parents=True)
+    (vault / "content" / "reference" / "tensor-calculus.md").write_text("# Tensor calculus\n", encoding="utf-8")
+    (vault / ".github").mkdir()
+    (vault / ".github" / "PULL_REQUEST_TEMPLATE.md").write_text("# PR\n", encoding="utf-8")
     return repo, vault, cache
 
 
@@ -171,7 +179,7 @@ class TestGraphRefresh:
         assert body["issue_count"] == 1
         assert body["ignored_issue_count"] == 0
         assert body["total_issue_count"] == 1
-        assert body["issues"][0]["path"].endswith("README.md")
+        assert body["issues"][0]["path"].endswith("stray-note.md")
         assert body["issues"][0]["ignored"] is False
         assert body["log_path"].endswith("source_issues.json")
 
@@ -205,6 +213,24 @@ class TestGraphRefresh:
         body = r.json()
         assert body["issue_count"] == 0
         assert body["ignored_issue_count"] == 1
+
+    def test_issue_scan_skips_readme_payloads_and_hidden_files(self, client: TestClient) -> None:
+        body = client.post("/api/graph/issues/scan").json()
+        paths = [issue["path"] for issue in body["issues"]]
+        assert not any(p.endswith("README.md") for p in paths)
+        assert not any("/content/" in p.replace("\\", "/") for p in paths)
+        assert not any("/.github/" in p.replace("\\", "/") for p in paths)
+        assert body["excluded_markdown_files"] == 2  # README + .github; payloads are skipped by AKMS too
+
+    def test_refresh_succeeds_once_only_furniture_remains(self, client: TestClient, graph_sources) -> None:
+        _repo, vault, _cache = graph_sources
+        (vault / "stray-note.md").unlink()
+        scan = client.post("/api/graph/issues/scan").json()
+        assert scan["issue_count"] == 0
+        # README and .github are still on disk; the build must stage around them.
+        r = client.post("/api/graph/refresh")
+        assert r.status_code == 200
+        assert r.json()["cache_exists"] is True
 
     def test_issue_scan_rejects_unknown_body_fields(self, client: TestClient) -> None:
         r = client.post("/api/graph/issues/scan", json={"ignored": ["x"]})

@@ -134,6 +134,7 @@ class GraphIssueLog(BaseModel):
     total_issue_count: int = 0
     total_markdown_files: int = 0
     valid_markdown_files: int = 0
+    excluded_markdown_files: int = 0
     issues: list[GraphSourceIssue] = Field(default_factory=list)
 
 

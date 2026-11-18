@@ -63,6 +63,12 @@ The graph source vault is resolved in this order:
 
 If none of them exists, the Graph tab shows a setup message.
 
+Every markdown file in the source vault must be a node with AKMS frontmatter, with three
+exceptions the scan skips: `README.md` files, anything inside a hidden folder (such as
+`.github/`), and payload files under a `content/` folder that a node points at. Any other
+file without node frontmatter is listed in the issue log, where you can fix it or choose
+**Ignore in future**.
+
 ## Learn
 
 Learn compiles a slice of the graph into a **Learning Source Packet**: a reproducible
