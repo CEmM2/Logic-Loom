@@ -63,6 +63,16 @@ The default suites need **no network and no credentials**.
 - Version fields move together (`scripts/check_versions.py`); maintainers handle
   release tagging.
 
+## How changes reach this repository
+
+Logic-Loom is developed in a separate repository, and this one receives each
+release as a single commit on `dev`, merged through a pull request and later
+brought into `main`, where the release is tagged.
+
+Open pull requests against `dev`. An accepted pull request is carried into the
+development repository with its commits and authorship, ships with the next
+release, and is then closed here with a note naming that release.
+
 ## License
 
 By submitting a contribution you agree that it is licensed under the MIT
