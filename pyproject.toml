@@ -21,7 +21,7 @@ failure-memory = ["akms[failure-memory]>=0.4.0,<0.5", "pytest>=9.2.0"]
 # The docs site (mkdocs.yml). `uv sync --group docs`; see docs/developers/index.md.
 docs = [
     "mkdocs>=1.6,<2",
-    "mkdocs-material>=9.7,<10",
+    "mkdocs-material>=9.8.2,<10",
 ]
 
 [tool.pytest.ini_options]
