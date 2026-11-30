@@ -5,6 +5,20 @@
 > [documentation site](https://cemm2.github.io/Logic-Loom/); the entries below
 > summarise them.
 
+## v0.3.5
+
+Windows starts reliably, and the graph scan skips files that are not nodes.
+Full notes: [`docs/release_notes/v0.3.5.md`](./docs/release_notes/v0.3.5.md).
+
+- **Windows:** the API sidecar is installed unpacked, so launches no longer
+  unpack 350 MB into `%TEMP%` and time out with "API unreachable"; the app
+  waits longer, shows why the sidecar failed and retries on reload; no console
+  window.
+- **AKMS graph:** the source scan skips `README.md`, hidden folders and
+  `content/` payloads, which no longer block Refresh.
+- **Dependencies:** FastAPI 0.165, Tauri 2.12.7, React 19.3, React Router 7,
+  React Flow 13 and more; zotero-summarizer 1.2 or newer is required.
+
 ## v0.3.4
 
 Fixes from the v0.3.3 retest. Full notes:
